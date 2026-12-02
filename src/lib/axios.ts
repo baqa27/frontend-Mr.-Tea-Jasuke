@@ -1,6 +1,6 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
 import { env } from "@/lib/env"
-import { toApiError } from "@/lib/api-error"
+import { ApiError, pesanGalat, toApiError } from "@/lib/api-error"
 import { useAuth } from "@/stores/auth-store"
 import { useUi } from "@/stores/ui-store"
 
@@ -40,9 +40,26 @@ http.interceptors.request.use((config: Config) => {
 http.interceptors.response.use(
   (res: AxiosResponse) => {
     bersihkanTimer(res.config as Config)
-    // Buka envelope { status, message, data }
+    // Buka dua bentuk amplop: lama { status, message, data } dan
+    // baru { success, message, data, errors } sesuai OpenAPI backend.
     const body = res.data
-    if (body && typeof body === "object" && "status" in body && "data" in body) res.data = body.data
+    const beramplop =
+      body && typeof body === "object" && !Array.isArray(body) && "data" in body && ("success" in body || "status" in body)
+    if (beramplop) {
+      if (body.success === false) {
+        return Promise.reject(
+          new ApiError({
+            status: res.status,
+            code: body.code ?? `HTTP_${res.status}`,
+            message: body.message ?? pesanGalat(new Error("Galat tak dikenal")),
+            fieldErrors: body.errors,
+            requestId: body.requestId,
+            data: body.data,
+          }),
+        )
+      }
+      res.data = body.data
+    }
     return res
   },
   (err) => {

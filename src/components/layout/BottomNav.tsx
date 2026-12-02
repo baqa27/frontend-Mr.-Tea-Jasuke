@@ -20,7 +20,7 @@ export function BottomNav({ className }: { className?: string }) {
   return (
     <>
       <nav
-        className={cn("no-print fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur", className)}
+        className={cn("no-print fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)]", className)}
         aria-label="Navigasi bawah"
       >
         <div className="mx-auto flex h-16 max-w-lg">

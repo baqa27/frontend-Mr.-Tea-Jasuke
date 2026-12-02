@@ -94,7 +94,7 @@ export default function ShiftRecapPage() {
 
 function Kotak({ label, nilai }: { label: string; nilai: string }) {
   return (
-    <div className="rounded-xl border bg-card px-3.5 py-3">
+    <div className="cursor-default rounded-xl border bg-card px-3.5 py-3">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="num mt-0.5 text-lg font-bold">{nilai}</p>
     </div>

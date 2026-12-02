@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ClipboardCheck, CupSoda, PackagePlus } from "lucide-react"
+import { ChevronRight, ClipboardCheck, CupSoda, PackagePlus } from "lucide-react"
 import { Link, useNavigate } from "react-router"
 import { toast } from "sonner"
 import { useActiveShift, useOpenShift, useOpeningPreview, useShiftSummary } from "@/api/operations"
@@ -46,9 +46,9 @@ function ShiftAktif({ shift }: { shift: Shift }) {
         <Angka label="Barang masuk" nilai={s ? `${s.barangMasuk.length} catatan` : "..."} />
       </div>
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        <AksiBesar to="/pos" icon={CupSoda} judul="Catat pesanan" ket="Buka PoS untuk pesanan Toko dan Shopee Food" utama />
-        <AksiBesar to="/stok/barang-masuk" icon={PackagePlus} judul="Catat barang masuk" ket="Tambah stok setelah belanja bahan" />
-        <AksiBesar to="/shift/tutup" icon={ClipboardCheck} judul="Tutup shift" ket="Hitung stok fisik dan lihat selisihnya" tour="tutup-shift" />
+        <AksiBesar to="/pos" icon={CupSoda} judul="Catat pesanan" ket="Buka PoS untuk pesanan Toko dan Shopee Food" nada="utama" />
+        <AksiBesar to="/stok/barang-masuk" icon={PackagePlus} judul="Catat barang masuk" ket="Tambah stok setelah belanja bahan" nada="sekunder" />
+        <AksiBesar to="/shift/tutup" icon={ClipboardCheck} judul="Tutup shift" ket="Hitung stok fisik dan lihat selisihnya" nada="kritis" tour="tutup-shift" />
       </div>
     </>
   )
@@ -56,31 +56,43 @@ function ShiftAktif({ shift }: { shift: Shift }) {
 
 function Angka({ label, nilai }: { label: string; nilai: string }) {
   return (
-    <div className="rounded-xl border bg-card px-4 py-3.5">
+    <div className="cursor-default rounded-xl border bg-card px-4 py-3.5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="num mt-1 text-2xl font-bold tracking-tight">{nilai}</p>
     </div>
   )
 }
 
-function AksiBesar({ to, icon: Icon, judul, ket, utama, tour }: { to: string; icon: React.ElementType; judul: string; ket: string; utama?: boolean; tour?: string }) {
+type Nada = "utama" | "sekunder" | "kritis"
+
+const GAYA_AKSI: Record<Nada, { kotak: string; ikon: string }> = {
+  utama: { kotak: "border-teh bg-teh-muda hover:border-teh", ikon: "bg-teh text-primary-foreground" },
+  sekunder: { kotak: "border-mint/60 bg-mint-tint hover:border-mint", ikon: "bg-mint text-white" },
+  kritis: { kotak: "border-merah/60 bg-merah-tint hover:border-merah", ikon: "bg-merah text-white" },
+}
+
+function AksiBesar({ to, icon: Icon, judul, ket, nada = "sekunder", tour }: { to: string; icon: React.ElementType; judul: string; ket: string; nada?: Nada; tour?: string }) {
+  const navigate = useNavigate()
+  const gaya = GAYA_AKSI[nada]
   return (
-    <Link
-      to={to}
+    <button
+      type="button"
+      onClick={() => navigate(to)}
       data-tour={tour}
       className={cn(
-        "group flex items-start gap-3 rounded-xl border p-4 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        utama ? "border-teh bg-teh text-primary-foreground hover:bg-teh-tua" : "bg-card hover:border-teh/40 hover:bg-teh-muda/40",
+        "group flex w-full cursor-pointer items-center gap-3 rounded-xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-melayang active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:hover:translate-y-0",
+        gaya.kotak,
       )}
     >
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", utama ? "bg-primary-foreground text-primary" : "bg-teh-muda text-teh")}>
+      <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", gaya.ikon)}>
         <Icon className="size-5" aria-hidden />
       </span>
-      <span>
+      <span className="min-w-0 flex-1">
         <span className="block font-semibold">{judul}</span>
-        <span className={cn("mt-0.5 block text-sm", utama ? "text-primary-foreground" : "text-muted-foreground")}>{ket}</span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{ket}</span>
       </span>
-    </Link>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+    </button>
   )
 }
 

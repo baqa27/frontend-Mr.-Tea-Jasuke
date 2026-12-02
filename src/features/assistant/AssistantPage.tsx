@@ -113,8 +113,9 @@ export default function AssistantPage() {
               <li key={l.id} className="grid gap-2">
                 <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-teh px-4 py-2.5 text-primary-foreground">{l.isi}</div>
                 {l.status === "kirim" ? (
-                  <div className="flex w-fit items-center gap-1 rounded-2xl rounded-bl-md border bg-card px-4 py-3" aria-label="Asisten sedang mengetik">
-                    {[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: `${i * 140}ms` }} />)}
+                  <div className="flex w-fit items-center gap-2 rounded-2xl rounded-bl-md border bg-muted px-3.5 py-2.5 text-xs text-muted-foreground" aria-label="Asisten sedang mengetik">
+                    <span className="size-2 rounded-full bg-teh" aria-hidden />
+                    <span>Mengetik jawaban...</span>
                   </div>
                 ) : (
                   <div role="alert" className="max-w-[85%] rounded-2xl rounded-bl-md border border-warn/30 bg-warn-muda px-4 py-3 text-sm">

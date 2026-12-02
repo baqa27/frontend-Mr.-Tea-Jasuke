@@ -27,9 +27,49 @@ const SOP: { kunci: RegExp; judul: string; bagian: string; isi: string }[] = [
     isi: "Pesanan Shopee Food dicatat manual di PoS dengan memilih kanal **Shopee Food** sebelum menekan Simpan. Cocokkan nama menu dan jumlah dengan aplikasi Shopee Food Merchant agar harga yang tercatat sesuai.",
   },
   {
-    kunci: /takaran teh|seduh|cara buat teh|penyajian teh/i,
-    judul: "SOP Penyajian Teh", bagian: "bagian 3",
-    isi: "Teh diseduh 8 gram per gelas 16 oz dengan air panas sekitar 90 derajat selama 3 menit. Gula 20 gram untuk manis normal. Tambahkan es sampai garis batas gelas, lalu segel.",
+    kunci: /takaran teh|seduh|cara buat teh|penyajian teh|teh tawar|gula sedang|gula manis|gula sedikit/i,
+    judul: "SOP Takaran Minuman", bagian: "C.1 Tea",
+    isi: "Takaran Tea (250 ml air teh):\n\n- **Tawar:** 0 ml gula + 250 ml air teh\n- **Gula sedikit:** 25 ml gula + 225 ml air teh\n- **Gula sedang (standar):** 40–45 ml gula + 205–210 ml air teh\n- **Gula manis:** 50 ml gula + 200 ml air teh\n\nBila pelanggan tidak menyebut tingkat gula, gunakan **gula sedang (40–45 ml gula + 205–210 ml air teh)**.",
+  },
+  {
+    kunci: /jeruk(?! nipis)/i,
+    judul: "SOP Takaran Minuman", bagian: "C.2 Jeruk",
+    isi: "Takaran Jeruk (gula + air + perasan jeruk):\n\n- **Tawar:** 0 ml gula + 250 ml air\n- **Gula sedikit:** 25 ml gula + 225 ml air\n- **Gula manis (standar):** 50 ml gula + 200 ml air\n\nBila pelanggan tidak menyebut tingkat gula, gunakan **gula manis (50 ml gula + 200 ml air)**.",
+  },
+  {
+    kunci: /milk tea|susu/i,
+    judul: "SOP Takaran Minuman", bagian: "C.3 Milk Tea",
+    isi: "Takaran Milk Tea standar: **50 ml gula + 200 ml air teh**, lalu tambahkan susu dan aduk atau blender hingga tercampur rata. Bila pelanggan tidak menyebut tingkat gula, gunakan takaran standar ini.",
+  },
+  {
+    kunci: /nutrisari|tea rasa|teh rasa/i,
+    judul: "SOP Takaran Minuman", bagian: "C.4 Tea Rasa/Nutrisari",
+    isi: "Takaran Tea Rasa/Nutrisari: **30 ml gula + 220 ml air teh**, lalu tambahkan bubuk perisa (Nutrisari) dan aduk hingga rata.",
+  },
+  {
+    kunci: /kampul/i,
+    judul: "SOP Takaran Minuman", bagian: "C.5 Tea Kampul",
+    isi: "Takaran Tea Kampul: **50 ml gula + 200 ml air teh**, tambahkan irisan jeruk nipis (3 potong kecil), lalu aduk hingga tercampur.",
+  },
+  {
+    kunci: /lemon tea/i,
+    judul: "SOP Takaran Minuman", bagian: "C.6 Lemon Tea",
+    isi: "Takaran Lemon Tea: **50 ml gula + 200 ml air teh**, tambahkan perasan jeruk nipis, lalu aduk hingga rata.",
+  },
+  {
+    kunci: /soda gembira|soda/i,
+    judul: "SOP Takaran Minuman", bagian: "C.7 Soda Gembira",
+    isi: "Tahapan Soda Gembira (wajib berurutan):\n\nA. Masukkan **30 ml sirup** ke dalam gelas.\nB. Tambahkan **1 sachet susu kental manis**.\nC. Tambahkan es batu secukupnya.\nD. Tuangkan Fanta putih secara perlahan.\n\n**Dilarang keras mengaduk** agar tampilan berlapis tetap terjaga.",
+  },
+  {
+    kunci: /cara buat teh|pembuatan teh|seduh teh|teh oplosan|14 menit/i,
+    judul: "SOP Pembuatan Teh", bagian: "A",
+    isi: "SOP Pembuatan Teh:\n\n1. Masukkan teh oplosan ke saringan khusus teh.\n2. Siapkan termos jumbo, pasang saringan kopi dan corong di atas termos.\n3. Isi dandang dengan **6 liter air**.\n4. Rebus hingga mendidih dan bergelombang.\n5. Setelah mendidih, matikan kompor.\n6. Tunggu hingga permukaan air tenang.\n7. Masukkan saringan berisi teh oplosan (teh dimasukkan sejak menit awal perebusan + **14 menit**).\n8. Tutup dandang rapat dan diamkan hingga **14 menit**.\n9. Saring dan tuangkan air ke termos jumbo.\n10. Air teh tawar siap digunakan.\n11. Bilas dandang, saringan teh, corong, dan saringan kopi dengan air mengalir.",
+  },
+  {
+    kunci: /gula karamel|karamel/i,
+    judul: "SOP Pembuatan Gula Karamel", bagian: "B",
+    isi: "Takaran standar gula karamel: **1 kg gula pasir + 500 ml air + sedikit garam**.\n\n1. Timbang gula sesuai kebutuhan.\n2. Siapkan teko dan saringan khusus gula karamel.\n3. Siapkan 500 ml air untuk 1 kg gula.\n4. Isi dandang dengan 500 ml air.\n5. Rebus hingga mendidih dan bergelombang.\n6. Masukkan gula sambil terus diaduk hingga larut dan menjadi karamel.\n7. Tambahkan sedikit garam untuk memancing aroma.\n8. Segera matikan kompor.\n9. Saring gula karamel ke teko.\n10. Gula siap digunakan.\n11. Cuci dandang, saringan gula, dan sotel dengan sabun hingga bersih.",
   },
   {
     kunci: /jasuke|jagung/i,
