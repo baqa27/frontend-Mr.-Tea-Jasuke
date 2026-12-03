@@ -41,7 +41,7 @@ export function AppShell() {
         </main>
         <BottomNav className="lg:hidden" />
       </div>
-      <ChatbotPopup />
+      <ErrorBoundary resetKey="chatbot"><ChatbotPopup /></ErrorBoundary>
     </div>
   )
 }

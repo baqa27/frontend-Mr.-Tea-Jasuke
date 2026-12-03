@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import { persist, createJSONStorage } from "zustand/middleware"
 import type { Pengguna } from "@/types/domain"
 
 interface AuthState {
@@ -10,6 +10,9 @@ interface AuthState {
   keluar: () => void
 }
 
+/** Token disimpan di sessionStorage (bukan localStorage) agar tab baru memaksa login ulang,
+ * sementara refresh tab yang sama tetap bertahan. 401 di interceptor axios akan membersihkannya.
+ */
 export const useAuth = create<AuthState>()(
   persist(
     (set) => ({
@@ -19,6 +22,6 @@ export const useAuth = create<AuthState>()(
       setPengguna: (pengguna) => set({ pengguna }),
       keluar: () => set({ token: null, pengguna: null }),
     }),
-    { name: "mrtea-auth" },
+    { name: "mrtea-auth", storage: createJSONStorage(() => sessionStorage) },
   ),
 )

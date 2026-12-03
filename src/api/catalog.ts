@@ -1,7 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { http } from "@/lib/axios"
 import { flags } from "@/lib/flags"
-import type { Bahan, Menu, MutasiStok, RisikoStok, Satuan } from "@/types/domain"
+import {
+  kategoriApi,
+  kategoriUi,
+  mapBahan,
+  mapMenu,
+  mapMutasi,
+  mapRisiko,
+  menuIdFromCode,
+  parseNumericId,
+  type IngredientDto,
+  type MenuItemDto,
+  type RecipeItemDto,
+  type StockMovementDto,
+} from "@/api/mappers"
+import type { Bahan, Menu, Satuan } from "@/types/domain"
 import { qk } from "./query-keys"
 
 export interface MenuInput {
@@ -23,44 +37,125 @@ export interface BahanInput {
   stokAwal?: number
 }
 
+interface MenuItemWithRecipeDto extends MenuItemDto {
+  recipe?: RecipeItemDto[]
+  hargaShopee?: number | null
+  bisaAturGula?: boolean
+  fotoUrl?: string
+}
+
+const ambilBahan = () => http.get<IngredientDto[]>("/ingredients").then((r) => r.data.map(mapBahan))
+
 export function useMenus(opts: { aktif?: boolean } = {}) {
   return useQuery({
     queryKey: qk.menus(opts.aktif),
-    queryFn: () => http.get<Menu[]>("/menus", { params: opts.aktif ? { aktif: true } : {} }).then((r) => r.data),
+    queryFn: async (): Promise<{ menus: Menu[]; menuIdMap: Record<string, number> }> => {
+      const [menus, bahan] = await Promise.all([
+        http
+          .get<MenuItemWithRecipeDto[]>("/menu-items", {
+            params: { includeInactive: opts.aktif === false ? true : undefined },
+          })
+          .then((r) => r.data),
+        ambilBahan(),
+      ])
+      const byId = new Map(bahan.map((b) => [b.id, b]))
+      const menuIdMap: Record<string, number> = {}
+      const result: Menu[] = []
+      for (const m of menus) {
+        if (opts.aktif && !m.isActive) continue
+        const domain = mapMenu({ ...m, takaranApi: m.recipe }, byId)
+        menuIdMap[domain.id] = m.id
+        result.push(domain)
+      }
+      return { menus: result, menuIdMap }
+    },
   })
 }
 
 export function useIngredients() {
   return useQuery({
     queryKey: qk.ingredients,
-    queryFn: () => http.get<Bahan[]>("/ingredients").then((r) => r.data),
+    queryFn: () => http.get<IngredientDto[]>("/ingredients").then((r) => r.data.map(mapBahan)),
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,
   })
 }
 
-export function useMovements(bahanId: string | null) {
+export function useLowStock() {
   return useQuery({
-    queryKey: qk.movements(bahanId ?? ""),
-    queryFn: () => http.get<MutasiStok[]>(`/ingredients/${bahanId}/movements`).then((r) => r.data),
-    enabled: !!bahanId,
+    queryKey: [...qk.ingredients, "low"] as const,
+    queryFn: () => http.get<IngredientDto[]>("/stock/low").then((r) => r.data.map(mapBahan)),
+  })
+}
+
+export function useMovements(f: { bahanId?: string | null; tanggal?: string; jenis?: "SALE" | "INCOMING" | "ADJUSTMENT" } = {}) {
+  return useQuery({
+    queryKey: qk.movements({ ...f, bahanId: f.bahanId ?? undefined }),
+    queryFn: () =>
+      http
+        .get<StockMovementDto[]>("/stock/movements", {
+          params: { ingredientId: f.bahanId ? parseNumericId(f.bahanId) : undefined, date: f.tanggal, type: f.jenis },
+        })
+        .then((r) => r.data.map((m) => mapMutasi(m))),
+    enabled: f.bahanId === undefined ? true : !!f.bahanId,
+  })
+}
+
+export function useStockDaily(tanggal: string | undefined) {
+  return useQuery({
+    queryKey: qk.stockDaily(tanggal ?? ""),
+    queryFn: () => http.get("/stock/daily", { params: { date: tanggal } }).then((r) => r.data),
+    enabled: !!tanggal,
   })
 }
 
 export function useRisk() {
   return useQuery({
     queryKey: qk.risk,
-    queryFn: () => http.get<RisikoStok[]>("/stock/risk").then((r) => r.data),
+    queryFn: () =>
+      http
+        .get<{ ingredientId: number; riskLevel: string; probability?: number }[]>("/stock/risk")
+        .then((r) => r.data.map(mapRisiko)),
     enabled: flags.riskModel,
     retry: false,
+  })
+}
+
+export function useRecipe(menuId: string | undefined) {
+  return useQuery({
+    queryKey: qk.menuRecipe(menuId ?? ""),
+    queryFn: () =>
+      http.get<RecipeItemDto[]>(`/menu-items/${parseNumericId(menuId!)}/recipe`).then((r) => r.data),
+    enabled: !!menuId,
   })
 }
 
 export function useSaveMenu() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, data }: { id?: string; data: MenuInput }) =>
-      (id ? http.put<Menu>(`/menus/${id}`, data) : http.post<Menu>("/menus", data)).then((r) => r.data),
+    mutationFn: async ({ id, data }: { id?: string; data: MenuInput }): Promise<Menu> => {
+      const body = {
+        name: data.nama,
+        category: kategoriApi(data.kategori),
+        price: data.harga.toko,
+        isActive: data.aktif,
+        priceSource: "ASUMSI",
+        recipeSource: data.sumberTakaran === "pic" ? "KONFIRMASI_PIC" : "ASUMSI_RESEP",
+      }
+      const res = id
+        ? await http.put<MenuItemDto>(`/menu-items/${parseNumericId(id)}`, body)
+        : await http.post<MenuItemDto>("/menu-items", body)
+      const bahan = qc.getQueryData<Bahan[]>(qk.ingredients) ?? []
+      const menu = mapMenu({ ...res.data, takaranApi: data.takaran.map((t) => ({ ingredientId: parseNumericId(t.bahanId), quantity: t.jumlahPerPorsi })) }, new Map(bahan.map((b) => [b.id, b])))
+      // Resep disimpan terpisah setelah menu punya ID.
+      const targetId = parseNumericId(menu.id)
+      if (targetId) {
+        await http.put(`/menu-items/${targetId}/recipe`, {
+          recipes: data.takaran.map((t) => ({ ingredientId: parseNumericId(t.bahanId), quantity: t.jumlahPerPorsi })),
+        })
+      }
+      return menu
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.menusAll }),
   })
 }
@@ -68,7 +163,8 @@ export function useSaveMenu() {
 export function useMenuStatus() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, aktif }: { id: string; aktif: boolean }) => http.patch<Menu>(`/menus/${id}/status`, { aktif }).then((r) => r.data),
+    mutationFn: ({ id, aktif }: { id: string; aktif: boolean }) =>
+      http.put<MenuItemDto>(`/menu-items/${parseNumericId(id)}`, { isActive: aktif }).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.menusAll }),
   })
 }
@@ -76,8 +172,19 @@ export function useMenuStatus() {
 export function useSaveBahan() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, data }: { id?: string; data: BahanInput }) =>
-      (id ? http.put<Bahan>(`/ingredients/${id}`, data) : http.post<Bahan>("/ingredients", data)).then((r) => r.data),
+    mutationFn: async ({ id, data }: { id?: string; data: BahanInput }): Promise<Bahan> => {
+      const body = {
+        name: data.nama,
+        unit: data.satuan,
+        currentStock: data.stokAwal ?? 0,
+        minStock: data.stokMinimum,
+        criticalStock: Math.max(0, data.stokMinimum - data.toleransiSelisih),
+      }
+      const res = id
+        ? await http.put<IngredientDto>(`/ingredients/${parseNumericId(id)}`, body)
+        : await http.post<IngredientDto>("/ingredients", body)
+      return mapBahan(res.data)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.ingredients })
       qc.invalidateQueries({ queryKey: qk.menusAll })
@@ -88,10 +195,13 @@ export function useSaveBahan() {
 export function useBahanStatus() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, aktif }: { id: string; aktif: boolean }) => http.patch<Bahan>(`/ingredients/${id}/status`, { aktif }).then((r) => r.data),
+    mutationFn: ({ id, aktif }: { id: string; aktif: boolean }) =>
+      http.delete(`/ingredients/${parseNumericId(id)}`).then(() => ({ id, aktif } as { id: string; aktif: boolean })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.ingredients })
       qc.invalidateQueries({ queryKey: qk.menusAll })
     },
   })
 }
+
+export { kategoriUi, menuIdFromCode }

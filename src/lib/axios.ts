@@ -66,7 +66,11 @@ http.interceptors.response.use(
     bersihkanTimer(err.config as Config)
     const apiErr = toApiError(err)
     const isLogin = String(err.config?.url ?? "").includes("/auth/login")
-    if (apiErr.status === 401 && !isLogin) onUnauthorized?.()
+    if (apiErr.status === 401 && !isLogin) {
+      // Sesi tidak valid/ kadaluarsa: bersihkan token + arahkan ke login agar tidak fail diam-diam di tengah shift.
+      useAuth.getState().keluar()
+      onUnauthorized?.()
+    }
     return Promise.reject(apiErr)
   },
 )

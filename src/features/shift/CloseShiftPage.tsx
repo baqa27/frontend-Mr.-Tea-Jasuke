@@ -88,9 +88,7 @@ function Wizard({ summary }: { summary: RekapShift }) {
       {
         id,
         data: {
-          stokFisik: rows.map((r) => ({ bahanId: r.row.bahanId, jumlah: r.nilai!, catatan: (catatan[r.row.bahanId] ?? "").trim() || undefined })),
-          catatanShift: (draft?.catatanShift ?? "").trim() || undefined,
-          durasiTutupDetik: Math.round((Date.now() - (draft?.mulai ?? Date.now())) / 1000),
+          stokFisik: rows.map((r) => ({ bahanId: r.row.bahanId, jumlah: r.nilai! })),
         },
       },
       {
@@ -107,10 +105,10 @@ function Wizard({ summary }: { summary: RekapShift }) {
           const dariServer: Record<string, string> = {}
           let adaGalatJumlah = false
           for (const f of err.fieldErrors) {
-            const m = /^stokFisik.(d+).(catatan|jumlah)$/.exec(f.field)
+            const m = /^(?:counts|stokFisik)\.(\d+)\.(?:physicalStock|jumlah|catatan)$/.exec(f.field)
             const bahanId = m ? rows[Number(m[1])]?.row.bahanId : undefined
             if (!bahanId) continue
-            if (m![2] === "catatan") dariServer[bahanId] = f.message
+            if (f.field.endsWith(".catatan")) dariServer[bahanId] = f.message
             else adaGalatJumlah = true
           }
           if (Object.keys(dariServer).length) setGalatServer((g) => ({ ...g, ...dariServer }))
@@ -232,6 +230,9 @@ function Wizard({ summary }: { summary: RekapShift }) {
             Selisih = stok fisik dikurangi stok tercatat.
             <HelpTooltip istilah="Toleransi">{ISTILAH.toleransi}</HelpTooltip>
           </div>
+          <p role="note" className="mb-3 rounded-lg border border-warn/40 bg-warn-muda/40 px-3 py-2 text-xs text-foreground">
+            Hanya angka stok fisik yang dikirim ke server. Catatan selisih dan catatan shift bersifat lokal untuk sesi ini dan tidak tersimpan di server.
+          </p>
           <ul className="grid gap-2">
             {rows.map(({ row, nilai, selisih, kat, butuhCatatan, pesanServer, catatanKosong }) => (
               <li key={row.bahanId} className={cn("rounded-xl border bg-card p-3.5", kat === "lewat" && "border-bahaya/40 bg-bahaya-muda/30")}>
@@ -249,14 +250,14 @@ function Wizard({ summary }: { summary: RekapShift }) {
                 </dl>
                 {butuhCatatan && (
                   <div className="mt-3 grid gap-1.5">
-                    <Label htmlFor={`c-${row.bahanId}`} className="text-sm">Catatan selisih (wajib, toleransi {angka(row.toleransi, Math.max(row.presisi, 2))} {row.satuan})</Label>
+                    <Label htmlFor={`c-${row.bahanId}`} className="text-sm">Catatan selisih lokal (toleransi {angka(row.toleransi, Math.max(row.presisi, 2))} {row.satuan}, tidak dikirim ke server)</Label>
                     <Input
                       id={`c-${row.bahanId}`}
                       value={catatan[row.bahanId] ?? ""}
                       maxLength={120}
                       onChange={(e) => setCatatan(id, row.bahanId, e.target.value)}
                       placeholder="Contoh: tumpah saat isi ulang wadah"
-                      aria-invalid={catatanKosong}
+                      aria-invalid={!!pesanServer && catatanKosong}
                       aria-describedby={pesanServer ? `cs-${row.bahanId}` : undefined}
                       className="h-10 bg-background"
                     />
@@ -267,17 +268,17 @@ function Wizard({ summary }: { summary: RekapShift }) {
             ))}
           </ul>
           <div className="mt-4 grid gap-1.5">
-            <Label htmlFor="catatan-shift">Catatan shift <span className="font-normal text-muted-foreground">(opsional)</span></Label>
+            <Label htmlFor="catatan-shift">Catatan shift <span className="font-normal text-muted-foreground">(opsional, lokal saja)</span></Label>
             <Textarea id="catatan-shift" value={draft?.catatanShift ?? ""} onChange={(e) => ubah(id, { catatanShift: e.target.value })} rows={3} placeholder="Contoh: mesin sealer sempat macet pukul 11.00" aria-invalid={!!catatanShiftGalat} className="bg-card" />
             <p className={cn("num text-right text-xs", catatanShiftGalat ? "text-bahaya" : "text-muted-foreground")}>{(draft?.catatanShift ?? "").length}/300</p>
           </div>
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
             <Button variant="ghost" onClick={() => ke(1)}><ArrowLeft />Ubah hitungan</Button>
             <div className="flex flex-col items-stretch gap-1 sm:items-end">
-              <Button size="lg" className="h-12 text-base" disabled={!semuaTerisi || kurangCatatan > 0 || !!catatanShiftGalat || !online || tutup.isPending} onClick={() => setKonfirmasi(true)}>
+              <Button size="lg" className="h-12 text-base" disabled={!semuaTerisi || !!catatanShiftGalat || !online || tutup.isPending} onClick={() => setKonfirmasi(true)}>
                 Tutup Shift
               </Button>
-              {kurangCatatan > 0 && <p className="text-sm text-bahaya">{kurangCatatan} bahan perlu catatan selisih.</p>}
+              {kurangCatatan > 0 && <p className="text-xs text-muted-foreground">{kurangCatatan} bahan melewati toleransi (catatan opsional, tidak terkirim ke server).</p>}
             </div>
           </div>
         </div>

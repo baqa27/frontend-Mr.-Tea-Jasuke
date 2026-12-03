@@ -69,12 +69,12 @@ export function ChatBody({ onReset, onClose }: { onReset: () => void; onClose?: 
     setLokal((l) => [...l.filter((x) => x.id !== id), { id, isi, status: "kirim" }])
     setTeks("")
     kirim.mutate(
-      { pesan: isi.trim(), sesiId },
+      { message: isi.trim(), sessionId: sesiId },
       {
         onSuccess: (m) => {
           if (!sesiId) {
-            setSesiId(m.sesiId)
-            localStorage.setItem(kunciSesi, m.sesiId)
+            setSesiId(m.sessionId)
+            localStorage.setItem(kunciSesi, m.sessionId)
           }
           setLokal((l) => l.filter((x) => x.id !== id))
         },

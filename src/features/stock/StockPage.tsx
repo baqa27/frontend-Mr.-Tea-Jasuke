@@ -129,7 +129,7 @@ const JENIS: Record<MutasiStok["jenis"], { label: string; icon: React.ElementTyp
 }
 
 function DetailBahan({ bahan }: { bahan: Bahan }) {
-  const { data, isLoading, error, refetch } = useMovements(bahan.id)
+  const { data, isLoading, error, refetch } = useMovements({ bahanId: bahan.id })
   const perHari = useMemo(() => {
     const m = new Map<string, MutasiStok[]>()
     for (const x of data ?? []) {

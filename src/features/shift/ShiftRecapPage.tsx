@@ -8,7 +8,7 @@ import { ResponsiveTable } from "@/components/shared/ResponsiveTable"
 import { Button } from "@/components/ui/button"
 import { useSession } from "@/features/auth/session"
 import { kategoriSelisih } from "@/lib/calc"
-import { angka, bertanda, durasi, jam, namaShiftLabel, rupiah, tanggalPanjang } from "@/lib/format"
+import { angka, bertanda, jam, namaShiftLabel, rupiah, tanggalPanjang } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export default function ShiftRecapPage() {
@@ -30,7 +30,6 @@ export default function ShiftRecapPage() {
             <p className="font-semibold">Shift {namaShiftLabel[r.nama]} sudah ditutup</p>
             <p className="text-sm">
               {r.rekapHarianDibuat ? `Rekap harian ${tanggalPanjang(r.tanggal)} sudah dibuat. ` : ""}
-              {r.durasiTutupDetik ? `Tutup shift selesai dalam ${durasi(r.durasiTutupDetik)}.` : ""}
             </p>
           </div>
         </div>

@@ -31,3 +31,6 @@ contoh ui/
 
 # Bukti uji visual lokal
 .qa/
+
+# Deepwork state lokal (bukan milik tim)
+.slim/deepwork/

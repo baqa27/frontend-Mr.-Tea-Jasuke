@@ -16,7 +16,11 @@ import { angka, jam, namaShiftLabel, rupiah, tanggalPanjang, tanggalPendek } fro
 import { cn } from "@/lib/utils"
 import type { NamaShift, Shift } from "@/types/domain"
 
-const SHIFTS: NamaShift[] = ["pagi", "siang", "malam"]
+const SHIFTS: { nama: NamaShift; nomor: 1 | 2 | 3 }[] = [
+  { nama: "pagi", nomor: 1 },
+  { nama: "siang", nomor: 2 },
+  { nama: "malam", nomor: 3 },
+]
 
 export default function ShiftPage() {
   const { data: shift, isLoading, error, refetch } = useActiveShift()
@@ -111,9 +115,11 @@ function BukaShift() {
 
   const submit = () => {
     if (!nama || !cek) return
+    const nomor = SHIFTS.find((s) => s.nama === nama)?.nomor
+    if (!nomor) return
     const t = toast.loading("Membuka shift...")
     buka.mutate(
-      { nama, konfirmasiStokAwal: true },
+      { shiftNumber: nomor },
       {
         onSuccess: (s) => {
           toast.success(`Shift ${namaShiftLabel[s.nama]} dibuka`, { id: t, description: "Selamat bekerja. Pesanan sekarang bisa dicatat." })
@@ -172,13 +178,13 @@ function BukaShift() {
             <p className="text-sm font-semibold" aria-hidden>Shift yang dibuka</p>
             <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Nama shift">
               {SHIFTS.map((s) => {
-                const aktif = nama === s
+                const aktif = nama === s.nama
                 const gaya =
-                  s === "pagi"
+                  s.nama === "pagi"
                     ? aktif
                       ? "border-warn bg-warn text-tinta-tetap"
                       : "border-warn/40 bg-warn-muda/40 hover:bg-warn-muda"
-                    : s === "siang"
+                    : s.nama === "siang"
                       ? aktif
                         ? "border-ok bg-ok text-tinta-tetap"
                         : "border-ok/40 bg-ok-muda/40 hover:bg-ok-muda"
@@ -187,17 +193,17 @@ function BukaShift() {
                         : "border-teh/40 bg-teh-muda/40 hover:bg-teh-muda"
                 return (
                   <button
-                    key={s}
+                    key={s.nama}
                     type="button"
                     role="radio"
                     aria-checked={aktif}
-                    onClick={() => setNama(s)}
+                    onClick={() => setNama(s.nama)}
                     className={cn(
                       "h-11 rounded-lg border text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                       gaya,
                     )}
                   >
-                    {namaShiftLabel[s]}
+                    {namaShiftLabel[s.nama]}
                   </button>
                 )
               })}

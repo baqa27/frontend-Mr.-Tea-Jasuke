@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/shared/PageHeader"
 import { ResponsiveTable } from "@/components/shared/ResponsiveTable"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { angka, isoTanggal, rupiah, tanggalPanjang } from "@/lib/format"
+import { angka, bertanda, isoTanggal, rupiah, tanggalPanjang } from "@/lib/format"
 
 export default function RecapListPage() {
   const navigate = useNavigate()
@@ -45,7 +45,7 @@ export default function RecapListPage() {
             { key: "status", header: "Status", mobile: "aside", cell: (r) => (r.status === "lengkap" ? <Pill tone="ok">Lengkap</Pill> : <Pill tone="warn">Belum lengkap</Pill>) },
             { key: "pesanan", header: "Pesanan", align: "right", cell: (r) => <span className="num">{angka(r.jumlahPesanan)}</span> },
             { key: "omzet", header: "Omzet", align: "right", cell: (r) => <span className="num font-semibold">{rupiah(r.omzet)}</span> },
-            { key: "selisih", header: "Bahan berselisih", align: "right", cell: (r) => <span className={r.jumlahBahanBerselisih ? "num font-semibold text-warn" : "num text-muted-foreground"}>{r.jumlahBahanBerselisih}</span> },
+            { key: "selisih", header: "Total selisih stok", align: "right", cell: (r) => <span className={r.selisihTotal ? "num font-semibold text-warn" : "num text-muted-foreground"}>{bertanda(r.selisihTotal, 2)}</span> },
           ]}
         />
       )}

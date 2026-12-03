@@ -13,18 +13,20 @@ describe("validasi jumlah pesanan (POS-04)", () => {
 
 describe("validasi orderSchema", () => {
   const pesanan = {
-    clientRequestId: "req-1",
     kanal: "toko",
+    metodePembayaran: "tunai",
     items: [{ menuId: "m1", jumlah: 1 }],
   }
-  it("menerima pesanan tanpa tingkatGula dan dengan tingkatGula valid", () => {
+  it("menerima pesanan dengan kanal, metode pembayaran, dan item valid", () => {
     expect(orderSchema.safeParse(pesanan).success).toBe(true)
-    expect(orderSchema.safeParse({ ...pesanan, items: [{ menuId: "m1", jumlah: 1, tingkatGula: "kurang" }] }).success).toBe(true)
-    expect(orderSchema.safeParse({ ...pesanan, items: [{ menuId: "m1", jumlah: 1, tingkatGula: "normal" }] }).success).toBe(true)
-    expect(orderSchema.safeParse({ ...pesanan, items: [{ menuId: "m1", jumlah: 1, tingkatGula: "ekstra" }] }).success).toBe(true)
+    expect(orderSchema.safeParse({ ...pesanan, kanal: "shopee_food", metodePembayaran: "qris" }).success).toBe(true)
   })
-  it("menolak tingkatGula tidak valid", () => {
-    expect(orderSchema.safeParse({ ...pesanan, items: [{ menuId: "m1", jumlah: 1, tingkatGula: "banyak" }] }).success).toBe(false)
+  it("menolak kanal atau metode pembayaran tidak valid", () => {
+    expect(orderSchema.safeParse({ ...pesanan, kanal: "ojol" }).success).toBe(false)
+    expect(orderSchema.safeParse({ ...pesanan, metodePembayaran: "transfer" }).success).toBe(false)
+  })
+  it("menolak keranjang kosong", () => {
+    expect(orderSchema.safeParse({ ...pesanan, items: [] }).success).toBe(false)
   })
 })
 

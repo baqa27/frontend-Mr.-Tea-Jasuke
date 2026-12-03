@@ -56,15 +56,16 @@ function hitungRentang(preset: Preset, custom?: RentangWaktu | null): RentangWak
   return { from: isoTanggal(from), to }
 }
 
-function embedUrl(base: string, from?: string, to?: string) {
+function embedUrl(base: string, from?: string, to?: string): string | null {
   try {
     const u = new URL(base)
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null
     u.searchParams.set("embed", "true")
     if (from) u.searchParams.set("from", from)
     if (to) u.searchParams.set("to", to)
     return u.toString()
   } catch {
-    return base
+    return null
   }
 }
 
@@ -167,10 +168,10 @@ export default function DashboardPage() {
     const data = rekap.data ?? []
     const total = data.reduce((s, r) => s + r.omzet, 0)
     const pesanan = data.reduce((s, r) => s + r.jumlahPesanan, 0)
-    const berselisih = data.reduce((s, r) => s + r.jumlahBahanBerselisih, 0)
+    const selisih = data.reduce((s, r) => s + r.selisihTotal, 0)
     const hari = data.length
     const rata = hari ? Math.round(total / hari) : 0
-    return { total, pesanan, berselisih, hari, rata }
+    return { total, pesanan, selisih, hari, rata }
   }, [rekap.data])
 
   const terapkanCustom = () => {
@@ -181,12 +182,12 @@ export default function DashboardPage() {
     }
   }
 
-  if (!env.dashboardUrl)
+  if (!src)
     return (
       <>
         <PageHeader title="Dasbor" />
-        <EmptyState icon={LayoutDashboard} title="Alamat dasbor belum diisi">
-          Isi variabel VITE_DASHBOARD_URL dengan URL dasbor Streamlit dari tim Data Science, lalu deploy ulang.
+        <EmptyState icon={LayoutDashboard} title="Alamat dasbor belum diisi atau tidak valid">
+          Isi variabel VITE_DASHBOARD_URL dengan URL http/https dasbor Streamlit dari tim Data Science, lalu deploy ulang.
         </EmptyState>
       </>
     )
@@ -203,7 +204,7 @@ export default function DashboardPage() {
         description="Omzet, menu terlaris, dan selisih stok. Filter rentang waktu dan mode hitungan akan memperbarui KPI serta grafik."
         actions={
           <Button asChild variant="outline">
-            <a href={env.dashboardUrl} target="_blank" rel="noreferrer"><ExternalLink />Buka di tab baru</a>
+            <a href={src} target="_blank" rel="noreferrer noopener"><ExternalLink />Buka di tab baru</a>
           </Button>
         }
       />
@@ -383,7 +384,7 @@ export default function DashboardPage() {
         <Kpi label={metrikLabel} nilai={rupiah(agregasi === "rata" ? kpi.rata : kpi.total)} />
         <Kpi label="Pesanan" nilai={angka(kpi.pesanan)} />
         <Kpi label="Hari tercatat" nilai={angka(kpi.hari)} />
-        <Kpi label="Bahan berselisih" nilai={angka(kpi.berselisih)} />
+        <Kpi label="Total selisih stok" nilai={angka(kpi.selisih, 1)} />
       </section>
 
       {/* Grafik bar hijau dinamis */}
@@ -416,7 +417,7 @@ export default function DashboardPage() {
           src={src}
           title="Dasbor analisis Mr. Tea & Jasuke"
           className="block h-[520px] w-full md:h-[560px]"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+          sandbox="allow-scripts allow-downloads"
           referrerPolicy="no-referrer"
           onLoad={() => {
             setMuat(false)
@@ -431,7 +432,7 @@ export default function DashboardPage() {
               {lama && (
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <Button variant="outline" onClick={muatUlangIframe}><RotateCcw />Muat ulang</Button>
-                  <Button asChild><a href={env.dashboardUrl} target="_blank" rel="noreferrer"><ExternalLink />Buka di tab baru</a></Button>
+                  <Button asChild><a href={src} target="_blank" rel="noreferrer noopener"><ExternalLink />Buka di tab baru</a></Button>
                 </div>
               )}
             </div>

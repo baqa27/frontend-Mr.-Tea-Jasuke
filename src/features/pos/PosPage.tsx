@@ -13,14 +13,13 @@ import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
 import { MenuPhoto } from "@/components/shared/MenuPhoto"
 import { toApiError } from "@/lib/api-error"
-import { hargaKanal, samaIsiPesanan, totalKeranjang } from "@/lib/calc"
+import { hargaKanal, totalKeranjang } from "@/lib/calc"
 import { kategoriLabel, rupiah } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { uuid } from "@/lib/uuid"
 import { jumlahPorsiSchema, orderSchema } from "@/schemas"
 import { useCart } from "@/stores/cart-store"
 import { useUi } from "@/stores/ui-store"
-import type { KategoriMenu, Menu, Pesanan } from "@/types/domain"
+import type { KategoriMenu, MetodePembayaran, Menu, Pesanan } from "@/types/domain"
 import { KanalToggle } from "./KanalToggle"
 import { Nota } from "./Nota"
 
@@ -28,7 +27,9 @@ type Filter = "semua" | KategoriMenu
 const FILTERS: Filter[] = ["semua", "teh", "jasuke", "lainnya"]
 
 export default function PosPage() {
-  const { data: menus, isLoading, error, refetch } = useMenus({ aktif: true })
+  const { data: menuData, isLoading, error, refetch } = useMenus({ aktif: true })
+  const menus = menuData?.menus
+  const menuIdMap = menuData?.menuIdMap ?? {}
   const { data: bahan } = useIngredients()
   const { data: shift } = useActiveShift()
   const cart = useCart()
@@ -38,6 +39,7 @@ export default function PosPage() {
   const [cari, setCari] = useState("")
   const [sheet, setSheet] = useState(false)
   const [ditandai, setDitandai] = useState<string[]>([])
+  const [metode, setMetode] = useState<MetodePembayaran>(cart.metodePembayaran)
 
   const menipis = (bahan ?? []).filter((b) => b.aktif && b.status !== "aman").length
   const daftar = useMemo(() => {
@@ -51,35 +53,29 @@ export default function PosPage() {
   const adaInvalid = cart.items.some((i) => !jumlahPorsiSchema.safeParse(i.jumlah).success)
 
   const simpan = () => {
-    const payload = { clientRequestId: cart.clientRequestId ?? uuid(), kanal: cart.kanal, items: cart.items }
+    const payload = { kanal: cart.kanal, metodePembayaran: metode, items: cart.items }
     const cek = orderSchema.safeParse(payload)
     if (!cek.success) {
       toast.error("Pesanan belum bisa disimpan", { description: cek.error.issues[0]?.message })
       return
     }
+    // Lock klik lokal (mutation.isPending) menggantikan clientRequestId; server menghitung harga & total.
     const t = toast.loading("Memproses pesanan...")
     const berhasil = (p: Pesanan) => {
-      toast.success(`Pesanan ${p.nomor} tersimpan`, { id: t, description: `Total ${rupiah(p.total)}, kanal ${p.kanal === "toko" ? "Toko" : "Shopee Food"}.` })
+      toast.success(`Pesanan ${p.nomor} tersimpan`, { id: t, description: `Total ${rupiah(p.total)}, kanal ${p.kanal === "toko" ? "Toko" : "Shopee Food"}, pembayaran ${p.metodePembayaran === "qris" ? "QRIS" : "Tunai"}.` })
       cart.kosongkan(); setDitandai([]); setSheet(false)
     }
-    buat.mutate(payload, {
-      onSuccess: berhasil,
+    buat.mutate({ input: payload, menuIdMap }, {
+      onSuccess: (p) => berhasil(p),
       onError: (e) => {
         const err = toApiError(e)
-        if (err.code === "DUPLICATE_REQUEST" && err.data) {
-          const lama = err.data as Pesanan
-          if (samaIsiPesanan(lama, payload)) return berhasil(lama)
-          cart.idBaru()
-          toast.error("Keranjang ini belum disimpan", { id: t, description: `Pesanan sebelumnya (${lama.nomor}) sudah tersimpan. Keranjang ini belum disimpan. Tekan Simpan Pesanan lagi untuk menyimpannya.`, duration: Infinity })
-          return
-        }
         if (err.code === "STOCK_INSUFFICIENT") setDitandai(((err.data as { menuIds?: string[] })?.menuIds) ?? [])
         toast.error("Pesanan belum tersimpan", { id: t, description: err.code === "STOCK_INSUFFICIENT" ? `${err.message} Kurangi jumlah atau hapus menu yang ditandai.` : err.message, duration: Infinity })
       },
     })
   }
 
-  const notaProps = { menus: menus ?? [], ditandai, total, shiftNama: shift?.nama, pending: buat.isPending, disabled: !cart.items.length || adaInvalid || !online || buat.isPending, disabledReason: !online ? "Koneksi terputus." : adaInvalid ? "Periksa jumlah yang ditandai merah." : undefined, onSimpan: simpan }
+  const notaProps = { menus: menus ?? [], ditandai, total, shiftNama: shift?.nama, pending: buat.isPending, disabled: !cart.items.length || adaInvalid || !online || buat.isPending, disabledReason: !online ? "Koneksi terputus." : adaInvalid ? "Periksa jumlah yang ditandai merah." : undefined, onSimpan: simpan, metode, setMetode }
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
